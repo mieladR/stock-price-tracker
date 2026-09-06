@@ -1,7 +1,6 @@
 import json
 import yfinance as yf
 
-
 try:
     with open("portfolio.json", "r") as f:  #loads portfolio from file if it exists
         portfolio = json.load(f)
@@ -13,22 +12,28 @@ except FileNotFoundError:                                          # if it doesn
 def addStock():                                                     # function asks user for stock ticker they want to add, then writes it to
     stockTicker = input("Stock ticker? : ").upper()                 # portfolio.json and also prints the name and price
     stock = yf.Ticker(stockTicker)
-    portfolio[stockTicker] = stock.info["currentPrice"]
+
+    try:
+        price = stock.info["currentPrice"]
+    except KeyError:
+        print(f"'{stockTicker}' doesn't look like a valid ticker — no price data returned. Try again.")
+        return
+
+    portfolio[stockTicker] = price
     print(f"{stockTicker} has been added to dictionary at a price of £{portfolio[stockTicker]}.")
     with open("portfolio.json", "w") as f:
         json.dump(portfolio, f)
 
 for key, value in portfolio.items():                # loop over portfolio dictionary that updates stock prices everytime code is executed
     stock = yf.Ticker(key)
-    portfolio[key] = stock.info["currentPrice"]
-
+    try:
+        portfolio[key] = stock.info["currentPrice"]
+    except KeyError:
+        print(f"Could not refresh price for '{key}' — keeping last known price of £{value}.")
 
 loop = True
-
-
 while loop == True:
     userStock = input("Which stock would you like to load?").upper() # asks user for stock ticker, converts to uppercase for dictionary consistency
-
     if userStock in portfolio:
         print(f"Stock {userStock} exists in portfolio.")
         print(f"Current price: £{portfolio[userStock]}")
